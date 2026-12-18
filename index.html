@@ -68,12 +68,12 @@
 
   /* 集計タブ */
   .table-area { padding:14px; overflow-x:auto; }
-  table { border-collapse:collapse; font-size:13px; background:#fff; border:2px solid #4a78c8; border-radius:6px; overflow:hidden; box-shadow:0 4px 24px rgba(60,100,200,.18); table-layout:fixed; width:100%; }
+  table { border-collapse:collapse; font-size:13px; background:#fff; border:2px solid #4a78c8; box-shadow:0 4px 24px rgba(60,100,200,.18); table-layout:fixed; width:100%; }
   thead tr { background:linear-gradient(135deg,#1a3a8a,#2a5ac0); }
   thead th { padding:9px 8px; color:#fff; font-weight:700; border:1px solid #1a3a8a; white-space:nowrap; text-align:center; font-family:'Noto Serif JP',serif; font-size:12px; width:80px; }
-  thead th.name-th { text-align:left; min-width:150px; width:155px; }
-  thead th.total-th { min-width:170px; }
-  thead th.avg-th { min-width:72px; }
+  thead th.name-th { text-align:left; width:155px; position:sticky; left:0; z-index:3; background:#1a3a8a; box-shadow:2px 0 0 #0d2a6b; }
+  thead th.total-th { width:170px; }
+  thead th.avg-th { width:72px; }
   .avg-row td { background:#eaf1ff !important; border-top:2px solid #4a78c8; }
   .avg-row .avg-label { font-weight:700; color:#1a3a8a; font-size:12px; padding:6px 8px; text-align:left; }
   .avg-row .avg-val { font-weight:700; color:#1a4aaa; font-size:13px; padding:6px 4px; }
@@ -81,10 +81,15 @@
   tbody tr:not(.avg-row):nth-child(even) { background:#f4f8ff; }
   tbody tr:not(.avg-row):hover { background:#e6f0ff; }
   td { border:1px solid #d0e0f8; text-align:center; padding:0; vertical-align:middle; }
-  td.name-td { text-align:left; padding:0; }
+  td.name-td { text-align:left; padding:0; position:sticky; left:0; z-index:2; background:#fff; box-shadow:2px 0 0 #b8cce8; overflow:hidden; }
+  tbody tr:not(.avg-row):nth-child(even) td.name-td { background:#f4f8ff; }
+  tbody tr:not(.avg-row):hover td.name-td { background:#e6f0ff; }
+  .avg-row td.avg-label { position:sticky; left:0; z-index:2; box-shadow:2px 0 0 #b8cce8; }
   .name-wrap { display:flex; align-items:center; padding:0 6px; gap:4px; }
   .row-num { font-size:11px; color:#5070b0; font-weight:700; min-width:22px; text-align:right; flex-shrink:0; }
   .name-label { font-size:14px; font-weight:700; color:#16284f; padding:7px 4px; }
+  .name-label.avg-good { color:#0f9a45; }
+  .name-label.avg-bad { color:#d4321f; }
   .name-label.empty { color:#b0c0d8; }
   .score-input { border:none; background:transparent; width:100%; text-align:center; font-size:17px; color:#16284f; padding:7px 4px; display:block; font-weight:700; box-sizing:border-box; }
   .score-input:focus { outline:none; background:#eaf1ff; }
@@ -99,6 +104,11 @@
   .date-input { border:none; background:transparent; font-size:12px; font-weight:700; color:#fff; width:68px; text-align:center; padding:2px; font-family:'Noto Serif JP',serif; }
   .date-input:focus { outline:none; background:rgba(255,255,255,.2); border-radius:3px; }
   td .pavg { font-size:13px; color:#2a5ac0; font-weight:700; padding:6px 4px; }
+  .pavg.avg-good, span.avg-good { color:#0f7a3a; background:#dcf5e5; }
+  .pavg.avg-bad, span.avg-bad { color:#d4321f; background:#fde8e6; }
+  .avg-row td.avg-val.avg-good { color:#0f7a3a; background:#dcf5e5 !important; }
+  .avg-row td.avg-val.avg-bad { color:#d4321f; background:#fde8e6 !important; }
+  span.avg-good, span.avg-bad { padding:1px 6px; border-radius:4px; font-weight:700; }
 
   /* モーダル */
   .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:200; align-items:center; justify-content:center; }
@@ -262,9 +272,11 @@ function applyRoster(){
 
 /* ===== 集計タブ ===== */
 function getLevel(t){return Math.floor(t/100)+1;}
-function colAvg(ci){const v=scores.map(r=>r[ci]).filter(x=>x!=='').map(Number);return v.length?v.reduce((a,b)=>a+b)/v.length:null;}
-function studentAvg(ri){const v=scores[ri].filter(x=>x!=='').map(Number);return v.length?v.reduce((a,b)=>a+b)/v.length:null;}
-function classAvg(){const a=[];scores.forEach(r=>r.forEach(v=>{if(v!=='')a.push(+v);}));return a.length?a.reduce((a,b)=>a+b)/a.length:null;}
+function cap100(v){return Math.min(100,Number(v));}
+function avgCls(avg){ if(avg===null) return ''; const r=Math.round(avg*10)/10; return r>=95?'avg-good':(r<60?'avg-bad':''); }
+function colAvg(ci){const v=scores.map(r=>r[ci]).filter(x=>x!=='').map(cap100);return v.length?v.reduce((a,b)=>a+b)/v.length:null;}
+function studentAvg(ri){const v=scores[ri].filter(x=>x!=='').map(cap100);return v.length?v.reduce((a,b)=>a+b)/v.length:null;}
+function classAvg(){const a=[];scores.forEach(r=>r.forEach(v=>{if(v!=='')a.push(cap100(v));}));return a.length?a.reduce((a,b)=>a+b)/a.length:null;}
 function warnCnt(){let n=0;scores.forEach(r=>r.forEach(v=>{if(v!==''&&+v<=WARN)n++;}));return n;}
 function stuCnt(){return scores.filter(r=>r.some(v=>v!=='')).length;}
 
@@ -283,6 +295,7 @@ function renderScore(){
   const thA=document.createElement('th'); thA.className='avg-th'; thA.textContent='個人平均'; hr.appendChild(thA);
   const thT=document.createElement('th'); thT.className='total-th'; thT.textContent='合計／レベル／評価'; hr.appendChild(thT);
 
+  document.getElementById('mainTable').style.width=(155+cols.length*80+72+170)+'px';
   tb.innerHTML='';
   for(let ri=0;ri<ROWS;ri++){
     const tr=document.createElement('tr');
@@ -291,7 +304,7 @@ function renderScore(){
     const tdN=document.createElement('td'); tdN.className='name-td';
     const wrap=document.createElement('div'); wrap.className='name-wrap';
     const num=document.createElement('span'); num.className='row-num'; num.textContent=(ri+1)+'.';
-    const lbl=document.createElement('span'); lbl.className='name-label'+(names[ri]?'':' empty');
+    const lbl=document.createElement('span'); lbl.className='name-label'+(names[ri]?'':' empty'); lbl.id='nm_'+ri; {const a=studentAvg(ri); if(a!==null&&names[ri]){const c=avgCls(a); if(c) lbl.classList.add(c);}}
     lbl.textContent=names[ri]||'（未入力）';
     wrap.appendChild(num); wrap.appendChild(lbl); tdN.appendChild(wrap); tr.appendChild(tdN);
 
@@ -341,7 +354,9 @@ function renderScore(){
     // 個人平均
     const tdP=document.createElement('td'); tdP.id='pa_'+ri;
     const pDiv=document.createElement('div'); pDiv.className='pavg';
-    pDiv.textContent=studentAvg(ri)!==null?studentAvg(ri).toFixed(1):'—';
+    const paV=studentAvg(ri);
+    pDiv.className='pavg '+avgCls(paV);
+    pDiv.textContent=paV!==null?paV.toFixed(1):'—';
     tdP.appendChild(pDiv); tr.appendChild(tdP);
 
     // 合計／レベル／星
@@ -367,8 +382,9 @@ function updateRow(ri){
   const hasAny=scores[ri].some(v=>v!=='');
   const p=document.getElementById('pts_'+ri); if(p) p.textContent=hasAny?total+'点':'';
   const l=document.getElementById('lv_'+ri);  if(l) l.textContent=hasAny?'Lv '+getLevel(total):'';
+  const nmEl=document.getElementById('nm_'+ri); if(nmEl){nmEl.classList.remove('avg-good','avg-bad'); const a=studentAvg(ri); const c=avgCls(a); if(c&&names[ri]) nmEl.classList.add(c);}
   const pa=document.getElementById('pa_'+ri);
-  if(pa){const d=pa.querySelector('.pavg')||pa; const avg=studentAvg(ri); d.textContent=avg!==null?avg.toFixed(1):'—';}
+  if(pa){const d=pa.querySelector('.pavg')||pa; const avg=studentAvg(ri); d.className='pavg '+avgCls(avg); d.textContent=avg!==null?avg.toFixed(1):'—';}
 }
 function updateStars(ri){
   const wrap=document.querySelector('#res_'+ri+' .stars-wrap'); if(!wrap) return;
@@ -380,19 +396,19 @@ function appendAvgRow(tb){
   const lbl=document.createElement('td'); lbl.className='avg-label'; lbl.textContent='📊 テスト平均'; tr.appendChild(lbl);
   cols.forEach((c,ci)=>{
     const td=document.createElement('td'); td.className='avg-val'; td.id='ca_'+ci;
-    const avg=colAvg(ci); td.textContent=avg!==null?avg.toFixed(1)+'点':'—'; tr.appendChild(td);
+    const avg=colAvg(ci); td.className='avg-val '+avgCls(avg); td.textContent=avg!==null?avg.toFixed(1)+'点':'—'; tr.appendChild(td);
   });
   tr.appendChild(document.createElement('td'));
   const tdT=document.createElement('td'); tdT.id='ca_total'; tdT.style.cssText='font-size:12px;color:#5070a0;padding:6px 8px;';
   const ov=classAvg(),sc=stuCnt(),wc=warnCnt();
-  tdT.innerHTML=(ov!==null?'全体平均 '+ov.toFixed(1)+'点':'—')+'<br>入力 '+sc+'人'+(wc>0?' <span style="color:#d4321f">/ 50点以下 '+wc+'件</span>':'');
+  tdT.innerHTML=(ov!==null?'<span class="'+avgCls(ov)+'">全体平均 '+ov.toFixed(1)+'点</span>':'—')+'<br>入力 '+sc+'人'+(wc>0?' <span style="color:#d4321f">/ 50点以下 '+wc+'件</span>':'');
   tr.appendChild(tdT); tb.appendChild(tr);
 }
 
 function refreshAvgRow(){
-  cols.forEach((c,ci)=>{const td=document.getElementById('ca_'+ci);if(td){const avg=colAvg(ci);td.textContent=avg!==null?avg.toFixed(1)+'点':'—';}});
+  cols.forEach((c,ci)=>{const td=document.getElementById('ca_'+ci);if(td){const avg=colAvg(ci);td.className='avg-val '+avgCls(avg);td.textContent=avg!==null?avg.toFixed(1)+'点':'—';}});
   const td=document.getElementById('ca_total');
-  if(td){const ov=classAvg(),sc=stuCnt(),wc=warnCnt();td.innerHTML=(ov!==null?'全体平均 '+ov.toFixed(1)+'点':'—')+'<br>入力 '+sc+'人'+(wc>0?' <span style="color:#d4321f">/ 50点以下 '+wc+'件</span>':'');}
+  if(td){const ov=classAvg(),sc=stuCnt(),wc=warnCnt();td.innerHTML=(ov!==null?'<span class="'+avgCls(ov)+'">全体平均 '+ov.toFixed(1)+'点</span>':'—')+'<br>入力 '+sc+'人'+(wc>0?' <span style="color:#d4321f">/ 50点以下 '+wc+'件</span>':'');}
 }
 
 /* ===== リセット ===== */
